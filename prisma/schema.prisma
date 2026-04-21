@@ -1,0 +1,363 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -------------------------------- Enums --------------------------------
+
+enum ReaderCategory {
+  STUDENT
+  TEACHER
+  ASPIRANT
+  ASSISTANT
+  STAFF
+  PREPARATORY
+  FPK
+  INTERN
+  APPLICANT
+}
+
+enum LibraryPointType {
+  SUBSCRIPTION
+  READING_ROOM
+}
+
+enum LiteratureType {
+  BOOK
+  ARTICLE
+  MAGAZINE
+  NEWSPAPER
+  REPORT
+  OTHER
+}
+
+enum LoanStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+  LOST
+  DAMAGED
+}
+
+enum ItemCopyStatus {
+  AVAILABLE
+  LOANED
+  IN_READING_ROOM
+  LOST
+  DAMAGED
+  WRITTEN_OFF
+  RESERVED
+}
+
+enum FineStatus {
+  PENDING
+  PAID
+  CANCELLED
+  OVERDUE
+}
+
+enum InterlibraryOrderStatus {
+  CREATED
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  RECEIVED
+  CLOSED
+  CANCELLED
+}
+
+enum CompensationType {
+  LOST
+  DAMAGED
+}
+
+// -------------------------------- Справочники вуза --------------------------------
+
+model Faculty {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  departments Department[]
+  studyGroups StudyGroup[]
+}
+
+model Department {
+  id              String           @id @default(uuid())
+  name            String
+  facultyId       String
+  faculty         Faculty          @relation(fields: [facultyId], references: [id])
+  teacherProfiles TeacherProfile[]
+  staffProfiles   StaffProfile[]
+
+  @@unique([facultyId, name])
+}
+
+model StudyGroup {
+  id              String           @id @default(uuid())
+  name            String
+  facultyId       String
+  faculty         Faculty          @relation(fields: [facultyId], references: [id])
+  courseNumber    Int
+  studentProfiles StudentProfile[]
+
+  @@unique([facultyId, name])
+}
+
+// -------------------------------- Пункты выдачи --------------------------------
+
+model LibraryPoint {
+  id                  String               @id @default(uuid())
+  name                String               @unique
+  type                LibraryPointType
+  itemCopies          ItemCopy[]
+  loans               Loan[]
+  readerRegistrations ReaderRegistration[]
+  interlibraryOrders  InterlibraryOrder[]
+  loanPolicies        LoanPolicy[]
+}
+
+// -------------------------------- Читатели --------------------------------
+
+model Reader {
+  id                 String                @id @default(uuid())
+  libraryCardNumber  String                @unique
+  category           ReaderCategory
+  firstName          String
+  lastName           String
+  middleName         String?
+  isActive           Boolean               @default(true)
+  registeredAt       DateTime              @default(now())
+  leftAt             DateTime?
+  studentProfile     StudentProfile?
+  teacherProfile     TeacherProfile?
+  staffProfile       StaffProfile?
+  temporaryProfile   TemporaryReaderProfile?
+  readerRegistrations ReaderRegistration[]
+  loans              Loan[]
+  fines              Fine[]
+  suspensions        Suspension[]
+  compensationCases  CompensationCase[]
+  interlibraryOrders InterlibraryOrder[]
+
+  @@index([category])
+  @@index([lastName])
+}
+
+model StudentProfile {
+  id       String     @id @default(uuid())
+  readerId String     @unique
+  reader   Reader     @relation(fields: [readerId], references: [id])
+  groupId  String
+  group    StudyGroup @relation(fields: [groupId], references: [id])
+}
+
+model TeacherProfile {
+  id             String     @id @default(uuid())
+  readerId       String     @unique
+  reader         Reader     @relation(fields: [readerId], references: [id])
+  departmentId   String
+  department     Department @relation(fields: [departmentId], references: [id])
+  academicDegree String?
+  academicRank   String?
+}
+
+model StaffProfile {
+  id           String     @id @default(uuid())
+  readerId     String     @unique
+  reader       Reader     @relation(fields: [readerId], references: [id])
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+  position     String
+}
+
+model TemporaryReaderProfile {
+  id              String   @id @default(uuid())
+  readerId        String   @unique
+  reader          Reader   @relation(fields: [readerId], references: [id])
+  organization    String?
+  expiresAt       DateTime?
+  readingRoomOnly Boolean  @default(true)
+}
+
+// -------------------------------- Каталог и фонд --------------------------------
+
+model Publication {
+  id                 String              @id @default(uuid())
+  title              String
+  literatureType     LiteratureType
+  publishYear        Int?
+  isbn               String?             @unique
+  catalogCode        String?             @unique
+  publisher          String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  publicationAuthors PublicationAuthor[]
+  itemCopies         ItemCopy[]
+  interlibraryOrders InterlibraryOrder[]
+  replacementForCompensations CompensationCase[] @relation("ReplacementPublication")
+
+  @@index([title])
+}
+
+model Author {
+  id                 String              @id @default(uuid())
+  fullName           String
+  publicationAuthors PublicationAuthor[]
+
+  @@index([fullName])
+}
+
+model PublicationAuthor {
+  publicationId String
+  publication   Publication @relation(fields: [publicationId], references: [id])
+  authorId      String
+  author        Author      @relation(fields: [authorId], references: [id])
+
+  @@id([publicationId, authorId])
+}
+
+model ItemCopy {
+  id                 String          @id @default(uuid())
+  publicationId      String
+  publication        Publication     @relation(fields: [publicationId], references: [id])
+  inventoryNumber    String          @unique
+  status             ItemCopyStatus  @default(AVAILABLE)
+  libraryPointId     String
+  libraryPoint       LibraryPoint    @relation(fields: [libraryPointId], references: [id])
+  receivedAt         DateTime        @default(now())
+  price              Float
+  isInterlibrary     Boolean         @default(false)
+  lostAt             DateTime?
+  writtenOffAt       DateTime?
+  loans              Loan[]
+  compensationCases  CompensationCase[]
+
+  @@index([status])
+  @@index([libraryPointId])
+}
+
+// -------------------------------- Регистрация читателей на пунктах --------------------------------
+
+model ReaderRegistration {
+  id              String       @id @default(uuid())
+  readerId        String
+  reader          Reader       @relation(fields: [readerId], references: [id])
+  libraryPointId  String
+  libraryPoint    LibraryPoint @relation(fields: [libraryPointId], references: [id])
+  year            Int
+  isActive        Boolean      @default(true)
+  registeredAt    DateTime     @default(now())
+  reRegisteredAt  DateTime?
+
+  @@unique([readerId, libraryPointId, year])
+}
+
+// -------------------------------- Выдача, штрафы, блокировки --------------------------------
+
+model Loan {
+  id              String      @id @default(uuid())
+  readerId        String
+  reader          Reader      @relation(fields: [readerId], references: [id])
+  itemCopyId      String
+  itemCopy        ItemCopy    @relation(fields: [itemCopyId], references: [id])
+  libraryPointId  String
+  libraryPoint    LibraryPoint @relation(fields: [libraryPointId], references: [id])
+  issuedAt        DateTime    @default(now())
+  dueAt           DateTime
+  returnedAt      DateTime?
+  status          LoanStatus  @default(ACTIVE)
+  fines           Fine[]
+  compensationCases CompensationCase[]
+
+  @@index([readerId, status])
+  @@index([itemCopyId, status])
+  @@index([dueAt])
+}
+
+model Fine {
+  id         String     @id @default(uuid())
+  readerId   String
+  reader     Reader     @relation(fields: [readerId], references: [id])
+  loanId     String?
+  loan       Loan?      @relation(fields: [loanId], references: [id])
+  amount     Float
+  reason     String
+  status     FineStatus @default(PENDING)
+  createdAt  DateTime   @default(now())
+  paidAt     DateTime?
+
+  @@index([status])
+}
+
+model Suspension {
+  id         String    @id @default(uuid())
+  readerId   String
+  reader     Reader    @relation(fields: [readerId], references: [id])
+  reason     String
+  startDate  DateTime
+  endDate    DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([readerId, startDate, endDate])
+}
+
+model CompensationCase {
+  id                      String           @id @default(uuid())
+  readerId                String
+  reader                  Reader           @relation(fields: [readerId], references: [id])
+  loanId                  String?
+  loan                    Loan?            @relation(fields: [loanId], references: [id])
+  itemCopyId              String?
+  itemCopy                ItemCopy?        @relation(fields: [itemCopyId], references: [id])
+  replacementPublicationId String?
+  replacementPublication  Publication?     @relation("ReplacementPublication", fields: [replacementPublicationId], references: [id])
+  type                    CompensationType
+  amount                  Float
+  note                    String?
+  createdAt               DateTime         @default(now())
+  resolvedAt              DateTime?
+}
+
+// -------------------------------- Межбиблиотечный абонемент --------------------------------
+
+model InterlibraryOrder {
+  id              String                   @id @default(uuid())
+  readerId        String
+  reader          Reader                   @relation(fields: [readerId], references: [id])
+  libraryPointId  String?
+  libraryPoint    LibraryPoint?            @relation(fields: [libraryPointId], references: [id])
+  publicationId   String?
+  publication     Publication?             @relation(fields: [publicationId], references: [id])
+  requestedTitle  String
+  requestedAuthor String?
+  status          InterlibraryOrderStatus  @default(CREATED)
+  orderedAt       DateTime                 @default(now())
+  receivedAt      DateTime?
+  closedAt        DateTime?
+  note            String?
+
+  @@index([status, orderedAt])
+}
+
+// -------------------------------- Правила выдачи --------------------------------
+
+model LoanPolicy {
+  id                     String           @id @default(uuid())
+  category               ReaderCategory
+  libraryPointType       LibraryPointType
+  literatureType         LiteratureType
+  libraryPointId         String?
+  libraryPoint           LibraryPoint?    @relation(fields: [libraryPointId], references: [id])
+  maxItems               Int?
+  loanDays               Int?
+  isInterlibraryAllowed  Boolean          @default(false)
+
+  @@unique([category, libraryPointType, literatureType, libraryPointId])
+}
