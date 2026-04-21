@@ -11,6 +11,12 @@ import {
 } from '@prisma/client';
 
 const DAY_MS = 86_400_000;
+const FACULTIES_COUNT = 4;
+const DEPARTMENTS_COUNT = 4;
+const GROUPS_COUNT = 4;
+const REFERENCE_ITEMS_COUNT = 4;
+const TRANSACTION_ITEMS_COUNT = 20;
+const READERS_COUNT = 36;
 
 function daysAgo(days: number) {
   return new Date(Date.now() - days * DAY_MS);
@@ -62,6 +68,15 @@ export async function seedDatabase(prisma: PrismaClient) {
     'Факультет материаловедения',
     'Факультет промышленной безопасности',
     'Факультет повышения квалификации',
+    'Факультет машиностроения',
+    'Факультет геодезии',
+    'Факультет телекоммуникаций',
+    'Факультет прикладной математики',
+    'Факультет управления проектами',
+    'Факультет биоинженерии',
+    'Факультет транспортного машиностроения',
+    'Факультет цифрового моделирования',
+    'Факультет строительной механики',
   ];
 
   const departmentNames = [
@@ -80,6 +95,15 @@ export async function seedDatabase(prisma: PrismaClient) {
     'Кафедра транспортных систем',
     'Кафедра промышленной безопасности',
     'Кафедра гуманитарных дисциплин',
+    'Кафедра математического моделирования',
+    'Кафедра телекоммуникационных сетей',
+    'Кафедра механообработки',
+    'Кафедра инженерной геодезии',
+    'Кафедра строительной физики',
+    'Кафедра бизнес-аналитики',
+    'Кафедра биомедицинских систем',
+    'Кафедра логистики',
+    'Кафедра кибербезопасности',
   ];
 
   const groupNames = [
@@ -98,6 +122,15 @@ export async function seedDatabase(prisma: PrismaClient) {
     'ТК-206',
     'ПБ-107',
     'ГД-207',
+    'ПМИ-108',
+    'КБ-208',
+    'ЛГ-109',
+    'БМС-209',
+    'ТМС-110',
+    'УП-210',
+    'ГЕО-111',
+    'ТС-211',
+    'СФ-112',
   ];
 
   const libraryPointNames = [
@@ -116,6 +149,15 @@ export async function seedDatabase(prisma: PrismaClient) {
     'Абонемент учебной литературы',
     'Читальный зал редкой книги',
     'Абонемент вечернего отделения',
+    'Абонемент первокурсника',
+    'Читальный зал мультимедиа',
+    'Абонемент магистратуры',
+    'Читальный зал стандартов',
+    'Абонемент научных журналов',
+    'Читальный зал проектной документации',
+    'Абонемент заочного отделения',
+    'Читальный зал справочной литературы',
+    'Абонемент межфакультетский',
   ];
 
   const readerTemplates = [
@@ -161,6 +203,15 @@ export async function seedDatabase(prisma: PrismaClient) {
     'Глушков Виктор',
     'Капица Пётр',
     'Фейнман Ричард',
+    'Вирт Никлаус',
+    'Дейкстра Эдсгер',
+    'Шеннон Клод',
+    'Бэкус Джон',
+    'Перельман Григорий',
+    'Марков Андрей',
+    'Выготский Лев',
+    'Коши Огюстен',
+    'Больцман Людвиг',
   ];
 
   const publicationTitles = [
@@ -179,6 +230,15 @@ export async function seedDatabase(prisma: PrismaClient) {
     'Цифровая экономика',
     'Промышленная безопасность',
     'Современные научные исследования',
+    'Надежность технических систем',
+    'Инженерная геодезия',
+    'Теория вероятностей в задачах инженера',
+    'Введение в кибербезопасность',
+    'Логистика производственных процессов',
+    'Управление проектами в ИТ',
+    'Высшая математика для технических вузов',
+    'Телекоммуникационные сети и протоколы',
+    'Биомедицинские приборы и системы',
   ];
 
   const publishers = [
@@ -190,32 +250,38 @@ export async function seedDatabase(prisma: PrismaClient) {
   ];
 
   const faculties: Array<{ id: string; name: string }> = [];
-  for (let i = 1; i <= facultyNames.length; i++) {
+  for (let i = 1; i <= FACULTIES_COUNT; i++) {
     faculties.push(
       await prisma.faculty.create({
-        data: { name: facultyNames[i - 1] },
+        data: { name: facultyNames[(i - 1) % facultyNames.length] },
       }),
     );
   }
 
-  const departments: Array<{ id: string; name: string; facultyId: string }> = [];
-  for (let i = 1; i <= departmentNames.length; i++) {
+  const departments: Array<{ id: string; name: string; facultyId: string }> =
+    [];
+  for (let i = 1; i <= DEPARTMENTS_COUNT; i++) {
     departments.push(
       await prisma.department.create({
         data: {
-          name: departmentNames[i - 1],
+          name: `${departmentNames[(i - 1) % departmentNames.length]} #${i}`,
           facultyId: faculties[(i - 1) % faculties.length].id,
         },
       }),
     );
   }
 
-  const groups: Array<{ id: string; name: string; facultyId: string; courseNumber: number }> = [];
-  for (let i = 1; i <= groupNames.length; i++) {
+  const groups: Array<{
+    id: string;
+    name: string;
+    facultyId: string;
+    courseNumber: number;
+  }> = [];
+  for (let i = 1; i <= GROUPS_COUNT; i++) {
     groups.push(
       await prisma.studyGroup.create({
         data: {
-          name: groupNames[i - 1],
+          name: `${groupNames[(i - 1) % groupNames.length]}-${Math.ceil(i / groupNames.length)}`,
           facultyId: faculties[(i - 1) % faculties.length].id,
           courseNumber: ((i - 1) % 5) + 1,
         },
@@ -223,20 +289,31 @@ export async function seedDatabase(prisma: PrismaClient) {
     );
   }
 
-  const libraryPoints: Array<{ id: string; name: string; type: LibraryPointType }> = [];
-  for (let i = 1; i <= libraryPointNames.length; i++) {
+  const libraryPoints: Array<{
+    id: string;
+    name: string;
+    type: LibraryPointType;
+  }> = [];
+  for (let i = 1; i <= REFERENCE_ITEMS_COUNT; i++) {
     libraryPoints.push(
       await prisma.libraryPoint.create({
         data: {
-          name: libraryPointNames[i - 1],
-          type: i % 2 === 0 ? LibraryPointType.READING_ROOM : LibraryPointType.SUBSCRIPTION,
+          name: `${libraryPointNames[(i - 1) % libraryPointNames.length]} #${i}`,
+          type:
+            i % 2 === 0
+              ? LibraryPointType.READING_ROOM
+              : LibraryPointType.SUBSCRIPTION,
         },
       }),
     );
   }
 
-  const readers: Array<{ id: string; libraryCardNumber: string; category: ReaderCategory }> = [];
-  for (let i = 1; i <= 15; i++) {
+  const readers: Array<{
+    id: string;
+    libraryCardNumber: string;
+    category: ReaderCategory;
+  }> = [];
+  for (let i = 1; i <= READERS_COUNT; i++) {
     const tpl = readerTemplates[(i - 1) % readerTemplates.length];
     readers.push(
       await prisma.reader.create({
@@ -250,7 +327,11 @@ export async function seedDatabase(prisma: PrismaClient) {
           isActive: i % 7 !== 0,
           leftAt: i % 7 === 0 ? daysAgo(1) : null,
           ...(tpl.category === ReaderCategory.STUDENT
-            ? { studentProfile: { create: { groupId: groups[(i - 1) % groups.length].id } } }
+            ? {
+                studentProfile: {
+                  create: { groupId: groups[(i - 1) % groups.length].id },
+                },
+              }
             : {}),
           ...(tpl.category === ReaderCategory.TEACHER
             ? {
@@ -300,21 +381,21 @@ export async function seedDatabase(prisma: PrismaClient) {
   });
 
   const authors: Array<{ id: string; fullName: string }> = [];
-  for (let i = 1; i <= authorNames.length; i++) {
+  for (let i = 1; i <= REFERENCE_ITEMS_COUNT; i++) {
     authors.push(
       await prisma.author.create({
-        data: { fullName: authorNames[i - 1] },
+        data: { fullName: `${authorNames[(i - 1) % authorNames.length]} ${i}` },
       }),
     );
   }
 
   const literatureTypes = Object.values(LiteratureType);
   const publications: Array<{ id: string; title: string }> = [];
-  for (let i = 1; i <= publicationTitles.length; i++) {
+  for (let i = 1; i <= REFERENCE_ITEMS_COUNT; i++) {
     publications.push(
       await prisma.publication.create({
         data: {
-          title: publicationTitles[i - 1],
+          title: `${publicationTitles[(i - 1) % publicationTitles.length]} (${i})`,
           literatureType: literatureTypes[(i - 1) % literatureTypes.length],
           publishYear: 2008 + i,
           isbn: `978-1-000-${i.toString().padStart(5, '0')}`,
@@ -333,8 +414,12 @@ export async function seedDatabase(prisma: PrismaClient) {
   });
 
   const copyStatuses = Object.values(ItemCopyStatus);
-  const itemCopies: Array<{ id: string; inventoryNumber: string; status: ItemCopyStatus }> = [];
-  for (let i = 1; i <= 15; i++) {
+  const itemCopies: Array<{
+    id: string;
+    inventoryNumber: string;
+    status: ItemCopyStatus;
+  }> = [];
+  for (let i = 1; i <= TRANSACTION_ITEMS_COUNT; i++) {
     const status = copyStatuses[(i - 1) % copyStatuses.length];
     itemCopies.push(
       await prisma.itemCopy.create({
@@ -346,16 +431,21 @@ export async function seedDatabase(prisma: PrismaClient) {
           receivedAt: daysAgo(10 * i),
           price: 50 + i * 7,
           lostAt: status === ItemCopyStatus.LOST ? daysAgo(2 * i) : null,
-          writtenOffAt: status === ItemCopyStatus.WRITTEN_OFF ? daysAgo(i) : null,
+          writtenOffAt:
+            status === ItemCopyStatus.WRITTEN_OFF ? daysAgo(i) : null,
         },
       }),
     );
   }
 
   const loans: Array<{ id: string; status: LoanStatus }> = [];
-  for (let i = 1; i <= 15; i++) {
+  for (let i = 1; i <= TRANSACTION_ITEMS_COUNT; i++) {
     const status =
-      i % 5 === 0 ? LoanStatus.RETURNED : i % 3 === 0 ? LoanStatus.OVERDUE : LoanStatus.ACTIVE;
+      i % 5 === 0
+        ? LoanStatus.RETURNED
+        : i % 3 === 0
+          ? LoanStatus.OVERDUE
+          : LoanStatus.ACTIVE;
     loans.push(
       await prisma.loan.create({
         data: {
@@ -363,7 +453,10 @@ export async function seedDatabase(prisma: PrismaClient) {
           itemCopyId: itemCopies[(i - 1) % itemCopies.length].id,
           libraryPointId: libraryPoints[(i - 1) % libraryPoints.length].id,
           issuedAt: daysAgo(3 * i),
-          dueAt: status === LoanStatus.RETURNED ? daysAgo(i) : daysFromNow(10 - (i % 7)),
+          dueAt:
+            status === LoanStatus.RETURNED
+              ? daysAgo(i)
+              : daysFromNow(10 - (i % 7)),
           returnedAt: status === LoanStatus.RETURNED ? daysAgo(i - 1) : null,
           status,
         },
@@ -372,7 +465,7 @@ export async function seedDatabase(prisma: PrismaClient) {
   }
 
   await prisma.fine.createMany({
-    data: Array.from({ length: 15 }, (_, i) => ({
+    data: Array.from({ length: TRANSACTION_ITEMS_COUNT }, (_, i) => ({
       readerId: readers[i % readers.length].id,
       loanId: loans[i % loans.length].id,
       amount: 10 + i * 5,
@@ -383,7 +476,7 @@ export async function seedDatabase(prisma: PrismaClient) {
   });
 
   await prisma.suspension.createMany({
-    data: Array.from({ length: 15 }, (_, i) => ({
+    data: Array.from({ length: TRANSACTION_ITEMS_COUNT }, (_, i) => ({
       readerId: readers[i % readers.length].id,
       reason: `Систематическое нарушение сроков возврата (${i + 1})`,
       startDate: daysAgo(20 + i),
@@ -392,7 +485,7 @@ export async function seedDatabase(prisma: PrismaClient) {
   });
 
   await prisma.compensationCase.createMany({
-    data: Array.from({ length: 15 }, (_, i) => ({
+    data: Array.from({ length: TRANSACTION_ITEMS_COUNT }, (_, i) => ({
       readerId: readers[i % readers.length].id,
       loanId: loans[i % loans.length].id,
       itemCopyId: itemCopies[i % itemCopies.length].id,
@@ -407,7 +500,7 @@ export async function seedDatabase(prisma: PrismaClient) {
 
   const orderStatuses = Object.values(InterlibraryOrderStatus);
   await prisma.interlibraryOrder.createMany({
-    data: Array.from({ length: 15 }, (_, i) => ({
+    data: Array.from({ length: TRANSACTION_ITEMS_COUNT }, (_, i) => ({
       readerId: readers[i % readers.length].id,
       libraryPointId: libraryPoints[i % libraryPoints.length].id,
       publicationId: publications[i % publications.length].id,
@@ -421,12 +514,18 @@ export async function seedDatabase(prisma: PrismaClient) {
     })),
   });
 
-  const categories = [ReaderCategory.STUDENT, ReaderCategory.TEACHER, ReaderCategory.STAFF];
+  const categories = [
+    ReaderCategory.STUDENT,
+    ReaderCategory.TEACHER,
+    ReaderCategory.STAFF,
+  ];
   await prisma.loanPolicy.createMany({
-    data: Array.from({ length: 15 }, (_, i) => ({
+    data: Array.from({ length: REFERENCE_ITEMS_COUNT }, (_, i) => ({
       category: categories[i % categories.length],
       libraryPointType:
-        i % 2 === 0 ? LibraryPointType.SUBSCRIPTION : LibraryPointType.READING_ROOM,
+        i % 2 === 0
+          ? LibraryPointType.SUBSCRIPTION
+          : LibraryPointType.READING_ROOM,
       literatureType: literatureTypes[i % literatureTypes.length],
       libraryPointId: libraryPoints[i % libraryPoints.length].id,
       maxItems: i % 2 === 0 ? 3 + (i % 4) : null,

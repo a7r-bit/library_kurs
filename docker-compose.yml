@@ -22,10 +22,10 @@ services:
       dockerfile: Dockerfile
     container_name: library_backend
     environment:
-      HOST: ${HOST}
+      HOST: 0.0.0.0
       PORT: ${PORT}
       ANALYTICS_SQL_ENABLED: 'true'
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     ports:
       - '${PORT}:${PORT}'
     depends_on:
@@ -37,8 +37,6 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      env_file:
-        - ./frontend/.env
       args:
         VITE_API_URL: ${VITE_API_URL}
     container_name: library_frontend
